@@ -2,7 +2,7 @@
 
 ## FPL-Core-Insights
 Sourced from https://github.com/olbauday/FPL-Core-Insights.git
-Run `scripts/fetch_data.sh` to download it locally.
+Run `scripts/0_fetch_data.sh` to clone it (or pull the latest) locally.
 
 ## Development setup
 
@@ -48,8 +48,13 @@ pip-sync requirements.txt
 I want to be able to get an idea of players, by position, I should consider adding or dropping based on their historical performance and upcoming fixtures over the next x game weeks. I also want to identify players with good value - cheap but performing well.
 
 # Getting up to date data
-- git pull FPL-Core-Insights
-- Execute python script 01_all_playermatchstats.py. This creates 01_all_playermatchstats.csv
+1. Pull the latest source data: `git -C FPL-Core-Insights pull`
+2. Load it into DuckDB: `python scripts/00_load_raw.py` (optionally `--season 2026-2027`)
+   - Checks every gameweek's CSV headers match, then loads each file type into `fpl_dev.duckdb`
+     schema `raw` (`raw.gw_<file>` for per-gameweek files, `raw.season_<file>` for season files).
+   - All columns are VARCHAR; adds `_season`, `_gameweek`, `_source_file`, `_loaded_at`.
+   - Safe to re-run: replaces that season's rows. Close other DuckDB connections first (single writer).
+3. Build models: `cd fpl_dbt && dbt build` (sources are declared in `models/staging/_sources.yml`)
 - Virtual environment
     - create it (once per project, inside your project folder)
     - Run: python -m venv .venv

@@ -62,9 +62,7 @@ duckdb==2.0.0
 fonttools==4.68.0
     # via matplotlib
 idna==3.20
-    # via
-    #   dbt-core
-    #   requests
+    # via requests
 importlib-metadata==10.1.0
     # via metricflow
 isodate==0.7.2
@@ -99,9 +97,7 @@ matplotlib==3.11.2
 metricflow==0.213.0
     # via dbt-core
 more-itertools==10.8.0
-    # via
-    #   dbt-semantic-interfaces
-    #   metricflow
+    # via metricflow
 msgpack==1.2.4
     # via mashumaro
 networkx==3.7
@@ -125,8 +121,6 @@ pandas==3.1.1
     # via -r requirements.in
 parsedatetime==2.6
     # via agate
-pathlib==1.0.1
-    # via -r requirements.in
 pathspec==1.0.4
     # via
     #   dbt-common
@@ -142,7 +136,6 @@ protobuf==6.33.6
 pydantic==2.14.3
     # via
     #   dbt-core
-    #   dbt-semantic-interfaces
     #   metricflow
 pydantic-core==2.50.4
     # via pydantic

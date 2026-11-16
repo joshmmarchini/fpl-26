@@ -35,7 +35,9 @@ MATCH_COLS = [
     "finished",
 ]
 
-
+# Sort folders in number order and labels each
+# row with gameweek column holding each gameweek's dataframe 
+# before they're combined
 def gw_number(path):
     return int(re.search(r"\d+", path.name).group())
 

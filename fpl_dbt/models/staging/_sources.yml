@@ -1,0 +1,29 @@
+version: 2
+
+sources:
+  - name: fpl_raw
+    description: >
+      Raw FPL-Core-Insights CSVs loaded by scripts/00_load_raw.py. All source columns are
+      VARCHAR; metadata columns: _season, _gameweek (gw_* only), _source_file, _loaded_at.
+    schema: raw
+    tables:
+      # Per-gameweek files (By Gameweek/GW*/<file>.csv), stacked across gameweeks
+      - name: gw_fixtures
+      - name: gw_matches
+      - name: gw_momentum
+      - name: gw_player_gameweek_stats
+      - name: gw_playermatchstats
+        description: One row per player per match.
+      - name: gw_players
+        description: Weekly snapshot of player info; _gameweek identifies the snapshot.
+      - name: gw_playerstats
+      - name: gw_shots
+      - name: gw_teams
+        description: Weekly snapshot of team info; _gameweek identifies the snapshot.
+      - name: gw_xg_by_minute
+      # Season-level files (data/<season>/<file>.csv)
+      - name: season_gameweek_summaries
+      - name: season_players
+      - name: season_playerstats
+      - name: season_team_history
+      - name: season_teams

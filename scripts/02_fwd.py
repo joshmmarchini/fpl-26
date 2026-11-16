@@ -29,13 +29,16 @@ fwd = (
     .loc[:, cols]
 )
 
-# The feed only writes a count when it is non-zero, so NaN means the player
-# recorded none of that event. accurate_passes_percent is excluded: it is a
+# The feed only writes a count when it is non-zero,
+# so NaN means the player
+# recorded none of that event.
+#  accurate_passes_percent is excluded: it is a
 # ratio, and 0 passes makes it undefined rather than 0.
 count_cols = [c for c in cols if c not in ID_COLS + ["accurate_passes_percent"]]
 fwd[count_cols] = fwd[count_cols].fillna(0)
 
-# Every stat above is measured in the same match that produced the points, so
+# Every stat above is measured in the same match that
+# produced the points, so
 # it cannot be used to forecast that match. Shift each one onto later
 # gameweeks to give each row only what was known beforehand.
 stat_cols = [c for c in cols if c not in ID_COLS]
@@ -50,7 +53,8 @@ roll3 = (
     .reset_index(level=0, drop=True)
 )
 
-# Players who miss a gameweek have no row for it, so "lag1" is their previous
+# Players who miss a gameweek have
+#  no row for it, so "lag1" is their previous
 # appearance rather than strictly the previous gameweek.
 fwd[[f"{c}_lag1" for c in stat_cols]] = prev
 fwd[[f"{c}_roll3" for c in stat_cols]] = roll3
