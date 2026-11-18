@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: int_fpl__players_gw
+    description: >
+      Player snapshots for played gameweeks only (team and position at each gameweek). Use this,
+      not stg_fpl__players_gw, for history. For future gameweeks use stg_fpl__players_current_state.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id, gameweek]
+
+  - name: int_fpl__teams_gw
+    description: >
+      Team snapshots for played gameweeks only. Use this, not stg_fpl__teams_gw, for history.
+      For future gameweeks use stg_fpl__teams_current_state.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, team_id, gameweek]

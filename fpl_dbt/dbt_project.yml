@@ -33,3 +33,5 @@ models:
   fpl_dbt:
     staging:
       +materialized: view
+    intermediate:
+      +materialized: view

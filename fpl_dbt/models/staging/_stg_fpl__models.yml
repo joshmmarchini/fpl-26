@@ -1,0 +1,138 @@
+version: 2
+
+# Staging: one model per raw source, typed and renamed only (no joins, no row filtering).
+# Every key includes season because the loader can hold several seasons.
+
+models:
+  - name: stg_fpl__matches_gw
+    description: >
+      One row per match, all competitions and all 38 gameweeks, including future fixtures
+      (is_finished = false, stats null). Built on raw gw_fixtures (gw_matches is a duplicate).
+      home/away_team_code are FPL team codes, null when the team is outside the Premier League.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, match_id]
+    columns:
+      - name: match_id
+        data_tests: [not_null]
+      - name: gameweek
+        data_tests: [not_null]
+      - name: tournament
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['prem', 'champions-league', 'europa-league', 'conference-league', 'efl-cup']
+      - name: home_team_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_fpl__teams_current_state')
+                field: team_code
+      - name: away_team_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_fpl__teams_current_state')
+                field: team_code
+
+  - name: stg_fpl__teams_gw
+    description: >
+      One row per team per snapshot gameweek, all 38 gameweeks. Gameweeks after the latest played
+      one are copies of it; use int_fpl__teams_gw for history.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, team_id, gameweek]
+    columns:
+      - name: team_id
+        data_tests: [not_null]
+      - name: team_code
+        data_tests: [not_null]
+
+  - name: stg_fpl__teams_current_state
+    description: One row per team, current state. Fixtures reference team_code, not team_id.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, team_id]
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, team_code]
+    columns:
+      - name: team_id
+        data_tests: [not_null]
+      - name: team_code
+        data_tests: [not_null]
+
+  - name: stg_fpl__players_gw
+    description: >
+      One row per player per snapshot gameweek (team and position at that gameweek), all 38
+      gameweeks. Gameweeks after the latest played one are copies of it; use int_fpl__players_gw
+      for history.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id, gameweek]
+    columns:
+      - name: player_id
+        data_tests: [not_null]
+      - name: position
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Goalkeeper', 'Defender', 'Midfielder', 'Forward']
+      - name: team_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_fpl__teams_current_state')
+                field: team_code
+
+  - name: stg_fpl__players_current_state
+    description: One row per player, current state (team and position now).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id]
+    columns:
+      - name: player_id
+        data_tests: [not_null]
+      - name: player_code
+        data_tests: [not_null]
+      - name: position
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Goalkeeper', 'Defender', 'Midfielder', 'Forward']
+      - name: team_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_fpl__teams_current_state')
+                field: team_code
+
+  - name: stg_fpl__playermatchstats_gw
+    description: >
+      One row per player per match (all competitions), including unused subs (0 minutes).
+      Event counts are 0 when the source is null; rates, xG-type metrics, start/finish minute
+      and physical tracking keep their nulls.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id, match_id]
+    columns:
+      - name: player_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_fpl__players_current_state')
+                field: player_id
+      - name: match_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_fpl__matches_gw')
+                field: match_id

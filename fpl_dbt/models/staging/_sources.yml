@@ -43,7 +43,8 @@ sources:
 
       - name: gw_matches
         description: >
-          EXACT DUPLICATE of gw_fixtures (EXCEPT returns 0 rows). Do not build staging on it.
+          EXACT DUPLICATE of gw_fixtures (EXCEPT returns 0 rows). stg_fpl__matches_gw is built on
+          gw_fixtures instead.
 
       - name: gw_momentum
         description: One row per match per minute, Premier League matches only.
