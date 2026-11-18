@@ -1,29 +1,267 @@
 version: 2
 
+# Profiled 2026-11-16 (season 2026-2027, GW1-8 played). Tests below run against the raw
+# VARCHAR values, so they only assert what holds on raw text. Casting rules for staging:
+#   - Numeric text is inconsistently formatted ('3' vs '3.0'). Always cast ::double before ::int
+#     for ids, team codes and counts (fixtures home/away_team, gw_shots.player_id,
+#     gw_player_gameweek_stats GW2-5/7-8). Raw-text joins on these columns fail 100%.
+#   - Booleans are the strings 'True'/'False'.
+#   - Null event counts in gw_playermatchstats mean zero.
+
 sources:
   - name: fpl_raw
     description: >
       Raw FPL-Core-Insights CSVs loaded by scripts/00_load_raw.py. All source columns are
       VARCHAR; metadata columns: _season, _gameweek (gw_* only), _source_file, _loaded_at.
+      The loader deletes and reloads a whole season per run.
     schema: raw
     tables:
+      # ---------------------------------------------------------------------------------
       # Per-gameweek files (By Gameweek/GW*/<file>.csv), stacked across gameweeks
+      # ---------------------------------------------------------------------------------
       - name: gw_fixtures
+        description: >
+          One row per match, all competitions (prem plus EFL/European cups); folders GW1-38
+          include future fixtures. home_team/away_team hold FPL team_code as '3.0'-style text
+          and are null when the opponent is outside the Premier League. Match stats are null
+          until finished. 14 tracking-data columns and *_tackles_won_pct are 100% null.
+        columns:
+          - name: match_id
+            data_tests: [unique, not_null]
+          - name: fotmob_id
+            data_tests: [unique, not_null]
+          - name: tournament
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['prem', 'champions-league', 'europa-league', 'conference-league', 'efl-cup']
+          - name: finished
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['True', 'False']
+
       - name: gw_matches
+        description: >
+          EXACT DUPLICATE of gw_fixtures (EXCEPT returns 0 rows). Do not build staging on it.
+
       - name: gw_momentum
+        description: One row per match per minute, Premier League matches only.
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [match_id, minute]
+        columns:
+          - name: match_id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('fpl_raw', 'gw_fixtures')
+                    field: match_id
+          - name: value
+            description: Expected range -100..100; 2 rows reach -140 (open question).
+            data_tests:
+              - dbt_utils.expression_is_true:
+                  arguments:
+                    expression: "abs(value::double) <= 100"
+                  config:
+                    severity: warn
+
       - name: gw_player_gameweek_stats
+        description: >
+          One row per player per gameweek, stats for that gameweek only. Players appear from
+          the gameweek they were added. Sums reconcile to gw_playerstats season-to-date.
+          Numeric formatting differs by gameweek ('90' in GW1/6, '90.0' elsewhere).
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [id, gw]
+        columns:
+          - name: id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('fpl_raw', 'season_players')
+                    field: player_id
+          - name: status
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['a', 'u', 'i', 'd', 's']
+
       - name: gw_playermatchstats
-        description: One row per player per match.
+        description: >
+          One row per player per match (all competitions), including unused subs (0 minutes).
+          Null event counts mean zero. 8 columns are 100% null (tackles, corners, offsides, ...).
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [player_id, match_id]
+        columns:
+          - name: player_id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('fpl_raw', 'season_players')
+                    field: player_id
+          - name: match_id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('fpl_raw', 'gw_fixtures')
+                    field: match_id
+
       - name: gw_players
-        description: Weekly snapshot of player info; _gameweek identifies the snapshot.
+        description: >
+          One row per player per snapshot gameweek (team and position at that gameweek).
+          GW9-38 are padded copies of the latest played gameweek - filter to played gameweeks.
+          Same content as season_team_history.
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [player_id, _gameweek]
+        columns:
+          - name: position
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['Goalkeeper', 'Defender', 'Midfielder', 'Forward']
+          - name: team_code
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('fpl_raw', 'season_teams')
+                    field: code
+
       - name: gw_playerstats
+        description: >
+          One row per player per gameweek, season-to-date cumulative totals as of that gameweek.
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [id, gw]
+        columns:
+          - name: id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('fpl_raw', 'season_players')
+                    field: player_id
+          - name: status
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['a', 'u', 'i', 'd', 's']
+          - name: chance_of_playing_next_round
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['0.0', '25.0', '50.0', '75.0', '100.0']
+
       - name: gw_shots
+        description: >
+          One row per shot, Premier League matches only. player_id is '14.0'-style text and null
+          for ~11% of shots; it resolves to season_players only after casting. player_name is
+          100% null. xgot only for shots on target (9 goals lack it).
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [match_id, shot_index]
+        columns:
+          - name: match_id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('fpl_raw', 'gw_fixtures')
+                    field: match_id
+          - name: outcome
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['miss', 'block', 'save', 'goal', 'post', 'blocked-off-line']
+          - name: situation
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['assisted', 'corner', 'regular', 'fast-break', 'set-piece', 'throw-in-set-piece', 'free-kick', 'penalty']
+          - name: body_part
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['right-foot', 'left-foot', 'head', 'other']
+
       - name: gw_teams
-        description: Weekly snapshot of team info; _gameweek identifies the snapshot.
+        description: >
+          One row per team per snapshot gameweek. GW9-38 are padded copies. strength, elo and
+          fotmob_name are 100% null; strength_attack_*/strength_defence_* are constant 0.
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [id, _gameweek]
+
       - name: gw_xg_by_minute
-      # Season-level files (data/<season>/<file>.csv)
+        description: One row per match per minute, Premier League matches only.
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [match_id, minute]
+        columns:
+          - name: match_id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('fpl_raw', 'gw_fixtures')
+                    field: match_id
+
+      # ---------------------------------------------------------------------------------
+      # Season-level files (data/<season>/<file>.csv) - current state only
+      # ---------------------------------------------------------------------------------
       - name: season_gameweek_summaries
+        description: >
+          One row per gameweek. chip_plays/overrides are Python dict reprs, not valid JSON.
+          snapshot_time, released, overrides, deadline_time_game_offset are constant.
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+
       - name: season_players
+        description: One row per player, current state.
+        columns:
+          - name: player_id
+            data_tests: [unique, not_null]
+          - name: player_code
+            data_tests: [unique, not_null]
+          - name: team_code
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('fpl_raw', 'season_teams')
+                    field: code
+
       - name: season_playerstats
+        description: >
+          EXACT DUPLICATE of gw_playerstats (minus _gameweek). Do not build staging on it.
+
       - name: season_team_history
+        description: >
+          One row per player per gameweek (team_code). Same content as gw_players, including
+          padded future gameweeks.
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [player_id, gw]
+
       - name: season_teams
+        description: One row per team, current state. Fixtures reference code, not id.
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+          - name: code
+            data_tests: [unique, not_null]
