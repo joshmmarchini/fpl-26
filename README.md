@@ -97,17 +97,10 @@ Built by `scripts/02_fwd.py` (Premier League forwards only).
 | dribbled_past | float64 |
 
 ## Backlog
-
-### Try to predict xg of a player for a given match
-- Add in trailing 1 gw, 3, 5 gw columns 
-- Calculate player's expected minutes using exponentially weighted rolling average
-- Create a 60 minute proxy for if a player started
-- Calculate a baseline rolling average of xg
-    = player's aveage xG per 90 over last 3 matches * expected minutes
-
-
-## Notes
-- Predicting xg for a gw is non-negative, heavily right-skewed. So it is noisy.
+- Run profile-data-source on all source tables
+- 1:1 with source files casting to staging layer
+- For my use case, design a gold layer
+ 
 
 
 

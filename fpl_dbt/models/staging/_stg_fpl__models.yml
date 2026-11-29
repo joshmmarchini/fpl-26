@@ -136,3 +136,25 @@ models:
               arguments:
                 to: ref('stg_fpl__matches_gw')
                 field: match_id
+
+  - name: stg_fpl__player_gameweek_stats
+    description: >
+      One row per player per gameweek: FPL points, price (in £m), ownership and availability.
+      Points are per gameweek, so a double gameweek's points cover both matches.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id, gameweek]
+    columns:
+      - name: player_id
+        data_tests: [not_null]
+
+  - name: stg_fpl__playerstats_current_state
+    description: One row per player, latest FPL state (price, form, season points, set-piece order).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id]
+    columns:
+      - name: player_id
+        data_tests: [not_null]

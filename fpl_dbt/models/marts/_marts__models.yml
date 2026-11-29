@@ -1,0 +1,82 @@
+version: 2
+
+models:
+  - name: dim_player
+    description: One row per player, current state (team, position, price, form, availability).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id]
+    columns:
+      - name: player_id
+        data_tests: [not_null]
+      - name: price
+        data_tests: [not_null]
+
+  - name: dim_team
+    description: One row per team, current state plus latest rolling form.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, team_code]
+
+  - name: fct_player_match
+    description: One row per player per PL match (incl. unused subs). Stats only, no FPL points.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id, match_id]
+    columns:
+      - name: player_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_player')
+                field: player_id
+      - name: team_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_code
+
+  - name: fct_team_match
+    description: One row per team per finished PL match. _for = team, _against = opponent.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, match_id, team_code]
+    columns:
+      - name: team_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_code
+
+  - name: fct_team_fixture
+    description: >
+      One row per team per PL fixture, past and future. attack_fdr / defence_fdr 1 = easiest,
+      5 = hardest, from opponent rolling xG before the fixture. fixture_number_ahead numbers
+      unplayed fixtures.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, match_id, team_code]
+
+  - name: obt_player_match
+    description: >
+      LLM-facing one big table. One row per player per PL match: past (is_future = false) with
+      stats, gameweek points and form as of that gameweek; future (is_future = true) with the
+      player's current team fixtures, difficulty and latest form. Filter
+      fixture_number_ahead <= X for the next X fixtures. gameweek_points is per gameweek and
+      repeats on both rows of a double gameweek.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id, match_id]
+    columns:
+      - name: web_name
+        data_tests: [not_null]
+      - name: fixture_number_ahead
+        description: 1 = next fixture. Null on past rows.

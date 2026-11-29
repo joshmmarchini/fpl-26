@@ -18,3 +18,89 @@ models:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [season, team_id, gameweek]
+
+  - name: int_fpl__played_gameweeks
+    description: One row per season with the latest gameweek that has a finished PL match.
+    columns:
+      - name: season
+        data_tests: [unique, not_null]
+
+  - name: int_fpl__team_matches_unpivoted
+    description: >
+      One row per team per Premier League match (home and away perspectives), past and future.
+      _for = this team, _against = opponent. Stats null until finished.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, match_id, team_code]
+    columns:
+      - name: team_code
+        data_tests: [not_null]
+      - name: opponent_team_code
+        data_tests: [not_null]
+
+  - name: int_fpl__team_form
+    description: >
+      One row per team per played gameweek: rolling last-6-match and season-to-date per-match
+      averages as of the end of that gameweek (blank gameweeks carry form forward).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, team_code, gameweek]
+
+  - name: int_fpl__team_fixture_difficulty
+    description: >
+      One row per team per PL fixture, past and future, with opponent form as of the prior
+      gameweek. attack_fdr / defence_fdr: 1 = easiest, 5 = hardest. fixture_number_ahead
+      numbers unplayed fixtures 1, 2, 3...
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, match_id, team_code]
+    columns:
+      - name: attack_fdr
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+      - name: defence_fdr
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+
+  - name: int_fpl__player_matches
+    description: >
+      One row per player per PL match (including unused subs), with team and position at that
+      gameweek, opponent and home/away.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id, match_id]
+    columns:
+      - name: team_code
+        data_tests: [not_null]
+      - name: is_team_in_match
+        description: Player's snapshot team plays in this match. False flags a team mismatch.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true]
+
+  - name: int_fpl__player_gameweeks
+    description: >
+      One row per player per played gameweek: FPL points, price and ownership plus match stats
+      summed over the gameweek. team_fixture_count 0 = blank, 2 = double.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id, gameweek]
+
+  - name: int_fpl__player_form
+    description: >
+      One row per player per played gameweek: rolling last-6-gameweek totals, per-90 rates and
+      points per £m as of the end of that gameweek.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id, gameweek]
