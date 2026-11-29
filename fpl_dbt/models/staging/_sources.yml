@@ -52,6 +52,11 @@ sources:
           - dbt_utils.unique_combination_of_columns:
               arguments:
                 combination_of_columns: [match_id, minute]
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "abs(value::double) <= 100"
+              config:
+                severity: warn
         columns:
           - name: match_id
             data_tests:
@@ -62,12 +67,6 @@ sources:
                     field: match_id
           - name: value
             description: Expected range -100..100; 2 rows reach -140 (open question).
-            data_tests:
-              - dbt_utils.expression_is_true:
-                  arguments:
-                    expression: "abs(value::double) <= 100"
-                  config:
-                    severity: warn
 
       - name: gw_player_gameweek_stats
         description: >
