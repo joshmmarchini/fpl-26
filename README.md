@@ -97,10 +97,11 @@ Built by `scripts/02_fwd.py` (Premier League forwards only).
 | dribbled_past | float64 |
 
 ## Backlog
-- Run profile-data-source on all source tables
-- 1:1 with source files casting to staging layer
-- For my use case, design a gold layer
- 
+- Semantic layer
+    - List 5 - 6 metrics. Implement
+    - Datacamp semantic layer article
+    - Go through DAG. Read, digest, understand.
+    - To natural language query: expose the DuckDB file as an MCP server and point Claude at it
 
 
 
