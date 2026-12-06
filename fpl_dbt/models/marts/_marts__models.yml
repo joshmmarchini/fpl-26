@@ -76,7 +76,197 @@ models:
           arguments:
             combination_of_columns: [season, player_id, match_id]
     columns:
+      - name: season
+        data_type: varchar
+        description: "The unique identifier for the season."
+      - name: player_id
+        data_type: integer
+        description: "The unique identifier for the player."
       - name: web_name
+        data_type: varchar
+        description: ""
         data_tests: [not_null]
+      - name: first_name
+        data_type: varchar
+        description: ""
+      - name: second_name
+        data_type: varchar
+        description: ""
+      - name: position
+        data_type: varchar
+        description: >
+          The position of the player during the match.Categorical column with values:
+          Goalkeeper, Defender, Midfielder, Forward.
+      - name: team_code
+        data_type: integer
+        description: ""
+      - name: team_short_name
+        data_type: varchar
+        description: ""
+      - name: match_id
+        data_type: varchar
+        description: "The unique identifier for the match."
+      - name: gameweek
+        data_type: integer
+        description: ""
+      - name: kickoff_time
+        data_type: timestamp
+        description: ""
+      - name: is_future
+        data_type: boolean
+        description: ""
       - name: fixture_number_ahead
-        description: 1 = next fixture. Null on past rows.
+        data_type: bigint
+        description: "1 = next fixture. Null on past rows."
+      - name: is_home
+        data_type: boolean
+        description: ""
+      - name: opponent_team_code
+        data_type: integer
+        description: ""
+      - name: opponent_name
+        data_type: varchar
+        description: ""
+      - name: opponent_short_name
+        data_type: varchar
+        description: ""
+      - name: attack_fdr
+        data_type: bigint
+        description: ""
+      - name: defence_fdr
+        data_type: bigint
+        description: ""
+      - name: opponent_fpl_strength
+        data_type: integer
+        description: ""
+      - name: opponent_xg_for_l6
+        data_type: double
+        description: ""
+        # Note: does this mean last 6?
+      - name: opponent_xg_against_l6
+        data_type: double
+        description: ""
+      - name: team_goals
+        data_type: integer
+        description: ""
+        # Is this up to that point?
+      - name: team_goals_conceded
+        data_type: integer
+        description: ""
+      - name: result
+        data_type: varchar
+        description: ""
+      - name: minutes_played
+        data_type: integer
+        description: >
+          Minutes played by the player in the match. If minutes_played > 0, then the player played in the match.
+          If the player was an unused substitute, then minutes_played = 0.
+          If the player was not in the matchday squad
+          then there is no row for that player in that match. 
+          Per-fixture grain.
+          Sum across matches for gameweek or season totals.
+      - name: started
+        data_type: boolean
+        description: ""
+      - name: goals
+        data_type: integer
+        description: ""
+      - name: assists
+        data_type: integer
+        description: ""
+      - name: xg
+        data_type: double
+        description: ""
+      - name: xa
+        data_type: double
+        description: ""
+      - name: xgi
+        data_type: double
+        description: ""
+      - name: total_shots
+        data_type: integer
+        description: ""
+      - name: shots_on_target
+        data_type: integer
+        description: ""
+      - name: touches_opposition_box
+        data_type: integer
+        description: ""
+      - name: chances_created
+        data_type: integer
+        description: ""
+      - name: saves
+        data_type: integer
+        description: ""
+      - name: goals_conceded
+        data_type: integer
+        description: ""
+      - name: gameweek_points
+        data_type: integer
+        description: ""
+      - name: bonus
+        data_type: integer
+        description: ""
+      - name: defensive_contribution
+        data_type: integer
+        description: ""
+      - name: team_fixture_count
+        data_type: bigint
+        description: ""
+      - name: price_at_gameweek
+        data_type: double
+        description: ""
+      - name: selected_by_percent_at_gameweek
+        data_type: double
+        description: ""
+      - name: points_l6
+        data_type: hugeint
+        description: ""
+      - name: minutes_l6
+        data_type: hugeint
+        description: ""
+      - name: starts_l6
+        data_type: hugeint
+        description: ""
+      - name: xgi_l6
+        data_type: double
+        description: ""
+      - name: xgi_per_90_l6
+        data_type: double
+        description: ""
+      - name: points_per_90_l6
+        data_type: double
+        description: ""
+      - name: points_per_fixture_l6
+        data_type: double
+        description: ""
+      - name: points_per_million_l6
+        data_type: double
+        description: ""
+      - name: points_season
+        data_type: hugeint
+        description: ""
+      - name: points_per_million_season
+        data_type: double
+        description: ""
+      - name: current_price
+        data_type: double
+        description: ""
+      - name: current_selected_by_percent
+        data_type: double
+        description: ""
+      - name: current_status
+        data_type: varchar
+        description: ""
+      - name: chance_of_playing_next_round
+        data_type: integer
+        description: ""
+      - name: news
+        data_type: varchar
+        description: ""
+      - name: penalties_order
+        data_type: integer
+        description: ""
+      - name: is_current_team
+        data_type: boolean
+        description: ""
