@@ -75,6 +75,17 @@ models:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [season, player_id, match_id]
+      # Backs the shots_on_target description: on target is a subset of total shots.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "shots_on_target <= total_shots"
+      # Backs the saves description: saves are a goalkeeper stat.
+      # Warn rather than error, since an outfield save is rare but possible.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "saves = 0 or position = 'Goalkeeper'"
+          config:
+            severity: warn
     columns:
       - name: season
         data_type: varchar
@@ -168,6 +179,8 @@ models:
       - name: started
         data_type: boolean
         description: ""
+        #notes: Why does FPL Core show Califori gw 3 total minutes as 66 and I show it as 67?
+        # GW 6 FPL Core shows 83 I show 82
       - name: goals
         data_type: integer
         description: ""
@@ -176,10 +189,20 @@ models:
         description: ""
       - name: xg
         data_type: double
-        description: ""
+        description: >
+          Expected goals for the player in the match. 
+          Determine first if the player played during the match using the minutes_played column.
+          Per-fixture grain.
+          A player with 0 shots during a match will have 0 xg. A shot always adds at least 0.01 xg, so no player has shots with zero xg.
+          Nulls mean the match hasn't been played yet. 
+          Sum across matches for gameweek or season totals.
       - name: xa
         data_type: double
-        description: ""
+        description: >
+          Expected assists for the player in the match. 
+          Determine first if the player played during the match using the minutes_played column.
+          Per-fixture grain.
+          Sum across matches for gameweek or season totals.
       - name: xgi
         data_type: double
         description: ""
@@ -188,16 +211,37 @@ models:
         description: ""
       - name: shots_on_target
         data_type: integer
-        description: ""
+        description: >
+          Shots on target by the player in the match.
+          Determine first if the player played during the match using the minutes_played column.
+          Per-fixture grain.
+          Always less than or equal to total_shots.
+          Nulls mean the match hasn't been played yet.
+          Sum across matches for gameweek or season totals.
       - name: touches_opposition_box
         data_type: integer
-        description: ""
+        description: >
+          Touches by the player inside the opposition penalty box in the match.
+          Determine first if the player played during the match using the minutes_played column.
+          Per-fixture grain.
+          Nulls mean the match hasn't been played yet.
+          Sum across matches for gameweek or season totals.
       - name: chances_created
         data_type: integer
-        description: ""
+        description: >
+          Chances created by the player in the match.
+          Determine first if the player played during the match using the minutes_played column.
+          Per-fixture grain.
+          Nulls mean the match hasn't been played yet.
+          Sum across matches for gameweek or season totals.
       - name: saves
         data_type: integer
-        description: ""
+        description: >
+          Saves made by the player in the match. Almost always a goalkeeper stat; use the position column to filter to goalkeepers.
+          Determine first if the player played during the match using the minutes_played column.
+          Per-fixture grain.
+          Nulls mean the match hasn't been played yet.
+          Sum across matches for gameweek or season totals.
       - name: goals_conceded
         data_type: integer
         description: ""
