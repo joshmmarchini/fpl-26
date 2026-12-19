@@ -34,7 +34,7 @@ sources:
             data_tests:
               - accepted_values:
                   arguments:
-                    values: ['prem', 'champions-league', 'europa-league', 'conference-league', 'efl-cup']
+                    values: ['prem', 'champions-league', 'europa-league', 'conference-league', 'efl-cup', 'fa-cup']
           - name: finished
             data_tests:
               - accepted_values:
