@@ -176,11 +176,11 @@ models:
           then there is no row for that player in that match. 
           Per-fixture grain.
           Sum across matches for gameweek or season totals.
+        #notes: Why does FPL Core show Califori gw 3 total minutes as 66 and I show it as 67?
+        # GW 6 FPL Core shows 83 I show 82        
       - name: started
         data_type: boolean
         description: ""
-        #notes: Why does FPL Core show Califori gw 3 total minutes as 66 and I show it as 67?
-        # GW 6 FPL Core shows 83 I show 82
       - name: goals
         data_type: integer
         description: ""
@@ -193,9 +193,9 @@ models:
           Expected goals for the player in the match. 
           Determine first if the player played during the match using the minutes_played column.
           Per-fixture grain.
-          A player with 0 shots during a match will have 0 xg. A shot always adds at least 0.01 xg, so no player has shots with zero xg.
-          Nulls mean the match hasn't been played yet. 
+          A player with 0 shots during a match will have 0 xg. A shot always adds at least 0.01 xg, so no player has shots with zero xg. 
           Sum across matches for gameweek or season totals.
+          # What do nulls mean?
       - name: xa
         data_type: double
         description: >
@@ -203,6 +203,7 @@ models:
           Determine first if the player played during the match using the minutes_played column.
           Per-fixture grain.
           Sum across matches for gameweek or season totals.
+          # What do nulls mean?
       - name: xgi
         data_type: double
         description: ""
