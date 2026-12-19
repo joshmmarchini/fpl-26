@@ -89,7 +89,7 @@ sources:
             data_tests:
               - accepted_values:
                   arguments:
-                    values: ['a', 'u', 'i', 'd', 's']
+                    values: ['a', 'u', 'i', 'd', 's', 'n']
 
       - name: gw_playermatchstats
         description: >
@@ -156,7 +156,7 @@ sources:
             data_tests:
               - accepted_values:
                   arguments:
-                    values: ['a', 'u', 'i', 'd', 's']
+                    values: ['a', 'u', 'i', 'd', 's', 'n']
           - name: chance_of_playing_next_round
             data_tests:
               - accepted_values:
