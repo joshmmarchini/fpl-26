@@ -2,3 +2,4 @@ duckdb
 matplotlib
 pandas
 dbt-duckdb
+scikit-learn
