@@ -315,3 +315,222 @@ models:
       - name: is_current_team
         data_type: boolean
         description: ""
+
+  - name: obt_team_match
+    description: >
+      LLM-facing one big table. One row per team per PL fixture (two rows per match):
+      past (is_future = false) with stats, result and team form as of the end of that gameweek;
+      future (is_future = true) with difficulty and latest form, match stats null. Filter
+      fixture_number_ahead <= X for the next X fixtures. _for = this team, _against = opponent.
+      Each match appears once per team, so adding _for and _against together across teams
+      double counts. Form columns (_l6, _season) are per-match averages, not totals; in a
+      double gameweek both rows show form after both matches.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, match_id, team_code]
+      # Backs the shots_on_target description: on target is a subset of total shots.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "shots_on_target_for <= total_shots_for"
+      # Match stats are filled on past rows and null on future rows.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "is_future = (goals_for is null)"
+      # Every played row must find its form; a missed form join would blank all form columns.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "is_future or matches_played is not null"
+      # Only upcoming fixtures are numbered.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "is_future = (fixture_number_ahead is not null)"
+    columns:
+      - name: season
+        data_type: varchar
+        description: "The unique identifier for the season."
+        data_tests:
+          - not_null
+      - name: team_code
+        data_type: integer
+        description: "The unique identifier for the team, stable across seasons."
+        data_tests:
+          - not_null
+      - name: team_name
+        data_type: varchar
+        description: "Full name of the team."
+        data_tests: [not_null]
+      - name: team_short_name
+        data_type: varchar
+        description: "Three-letter abbreviation of the team."
+      - name: match_id
+        data_type: varchar
+        description: "The unique identifier for the match. Appears on two rows, one per team."
+        data_tests:
+          - not_null
+      - name: gameweek
+        data_type: integer
+        description: "FPL gameweek the fixture is in (1 to 38)."
+        data_tests:
+          - not_null
+      - name: kickoff_time
+        data_type: timestamp
+        description: "Scheduled kickoff time of the fixture."
+      - name: is_future
+        data_type: boolean
+        description: "True if the match has not finished. Goals, match stats and result are always null on these rows."
+        data_tests: [not_null]
+      - name: fixture_number_ahead
+        data_type: bigint
+        description: "1 = the team's next fixture, 2 = the one after, and so on. Null on past rows."
+      - name: is_home
+        data_type: boolean
+        description: "True if the team is playing at home."
+      - name: opponent_team_code
+        data_type: integer
+        description: "The unique identifier for the opponent."
+        data_tests:
+          - not_null
+      - name: opponent_name
+        data_type: varchar
+        description: "Full name of the opponent."
+        data_tests: [not_null]
+      - name: opponent_short_name
+        data_type: varchar
+        description: "Three-letter abbreviation of the opponent."
+      - name: attack_fdr
+        data_type: bigint
+        description: "Fixture difficulty for this team's attackers, 1 = easiest to 5 = hardest. Ranked across the season's fixtures by opponent_xg_against_l6. Null before the opponent has any form."
+      - name: defence_fdr
+        data_type: bigint
+        description: "Fixture difficulty for this team's defenders, 1 = easiest to 5 = hardest. Ranked across the season's fixtures by opponent_xg_for_l6. Null before the opponent has any form."
+      - name: opponent_fpl_strength
+        data_type: integer
+        description: "FPL's own overall strength rating of the opponent at this venue. Current rating, not historical."
+      - name: opponent_xg_for_l6
+        data_type: double
+        description: "Opponent's average xG created per match over their last 6 matches, as of the gameweek before the fixture on past rows; latest available on future rows."
+      - name: opponent_xg_against_l6
+        data_type: double
+        description: "Opponent's average xG conceded per match over their last 6 matches, as of the gameweek before the fixture on past rows; latest available on future rows."
+      - name: opponent_clean_sheet_rate_l6
+        data_type: double
+        description: "Share of the opponent's last 6 matches with a clean sheet (0 to 1), as of the gameweek before the fixture on past rows; latest available on future rows."
+      - name: result
+        data_type: varchar
+        description: "Result for this team. W, D or L. Null on future rows."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['W', 'D', 'L']
+      - name: goals_for
+        data_type: integer
+        description: "Goals scored by the team in the match. Null on future rows."
+      - name: goals_against
+        data_type: integer
+        description: "Goals conceded by the team in the match. Null on future rows."
+      - name: is_clean_sheet
+        data_type: boolean
+        description: "True if the team conceded no goals in the match. Null on future rows."
+      - name: xg_for
+        data_type: double
+        description: "Expected goals for the team in the match. Null on future rows."
+      - name: xg_against
+        data_type: double
+        description: "Expected goals for the opponent in the match. Null on future rows."
+      - name: non_penalty_xg_for
+        data_type: double
+        description: "Expected goals excluding penalties for the team in the match. Null on future rows."
+      - name: non_penalty_xg_against
+        data_type: double
+        description: "Expected goals excluding penalties for the opponent in the match. Null on future rows."
+      - name: xg_open_play_for
+        data_type: double
+        description: "Expected goals from open play for the team in the match. Null on future rows."
+      - name: xg_open_play_against
+        data_type: double
+        description: "Expected goals from open play for the opponent in the match. Null on future rows."
+      - name: xg_set_play_for
+        data_type: double
+        description: "Expected goals from set plays for the team in the match. Null on future rows."
+      - name: xg_set_play_against
+        data_type: double
+        description: "Expected goals from set plays for the opponent in the match. Null on future rows."
+      - name: total_shots_for
+        data_type: integer
+        description: "Total shots for the team in the match. Null on future rows."
+      - name: total_shots_against
+        data_type: integer
+        description: "Total shots for the opponent in the match. Null on future rows."
+      - name: shots_on_target_for
+        data_type: integer
+        description: "Shots on target for the team in the match. Null on future rows."
+      - name: shots_on_target_against
+        data_type: integer
+        description: "Shots on target for the opponent in the match. Null on future rows."
+      - name: shots_inside_box_for
+        data_type: integer
+        description: "Shots from inside the box for the team in the match. Null on future rows."
+      - name: shots_inside_box_against
+        data_type: integer
+        description: "Shots from inside the box for the opponent in the match. Null on future rows."
+      - name: big_chances_for
+        data_type: integer
+        description: "Big chances for the team in the match. Null on future rows."
+      - name: big_chances_against
+        data_type: integer
+        description: "Big chances for the opponent in the match. Null on future rows."
+      - name: touches_opposition_box_for
+        data_type: integer
+        description: "Touches in the opposition penalty box for the team in the match. Null on future rows."
+      - name: touches_opposition_box_against
+        data_type: integer
+        description: "Touches in the opposition penalty box for the opponent in the match. Null on future rows."
+      - name: possession_for
+        data_type: double
+        description: "Possession percentage (0 to 100) for the team in the match. Null on future rows."
+      - name: possession_against
+        data_type: double
+        description: "Possession percentage (0 to 100) for the opponent in the match. Null on future rows."
+      - name: corners_for
+        data_type: integer
+        description: "Corners for the team in the match. Null on future rows."
+      - name: corners_against
+        data_type: integer
+        description: "Corners for the opponent in the match. Null on future rows."
+      - name: saves_for
+        data_type: integer
+        description: "Goalkeeper saves for the team in the match. Null on future rows."
+      - name: saves_against
+        data_type: integer
+        description: "Goalkeeper saves for the opponent in the match. Null on future rows."
+      - name: matches_played
+        data_type: bigint
+        description: "Finished matches played by the team this season, as of the form gameweek. In a double gameweek both rows count both matches. Null before the team's first finished match."
+      - name: xg_for_l6
+        data_type: double
+        description: "Average xG for the team per match over its last 6 matches. A per-match average, not a total. As of the end of this gameweek on past rows (includes this match, and in a double gameweek both matches); latest value on future rows. Null before the team's first finished match."
+      - name: xg_against_l6
+        data_type: double
+        description: "Average xG conceded per match over the team's last 6 matches. A per-match average, not a total. As of the end of this gameweek on past rows (includes this match, and in a double gameweek both matches); latest value on future rows. Null before the team's first finished match."
+      - name: goals_for_l6
+        data_type: double
+        description: "Average goals for the team per match over its last 6 matches. A per-match average, not a total. As of the end of this gameweek on past rows (includes this match, and in a double gameweek both matches); latest value on future rows. Null before the team's first finished match."
+      - name: goals_against_l6
+        data_type: double
+        description: "Average goals conceded per match over the team's last 6 matches. A per-match average, not a total. As of the end of this gameweek on past rows (includes this match, and in a double gameweek both matches); latest value on future rows. Null before the team's first finished match."
+      - name: big_chances_for_l6
+        data_type: double
+        description: "Average big chances for the team per match over its last 6 matches. A per-match average, not a total. As of the end of this gameweek on past rows (includes this match, and in a double gameweek both matches); latest value on future rows. Null before the team's first finished match."
+      - name: big_chances_against_l6
+        data_type: double
+        description: "Average big chances conceded per match over the team's last 6 matches. A per-match average, not a total. As of the end of this gameweek on past rows (includes this match, and in a double gameweek both matches); latest value on future rows. Null before the team's first finished match."
+      - name: clean_sheet_rate_l6
+        data_type: double
+        description: "Share of the team's last 6 matches with a clean sheet (0 to 1). As of the end of this gameweek on past rows (includes this match, and in a double gameweek both matches); latest value on future rows. Null before the team's first finished match."
+      - name: xg_for_season
+        data_type: double
+        description: "Average xG for the team per match, season to date. A per-match average, not a total. As of the end of this gameweek on past rows (includes this match, and in a double gameweek both matches); latest value on future rows. Null before the team's first finished match."
+      - name: xg_against_season
+        data_type: double
+        description: "Average xG conceded per match, season to date. A per-match average, not a total. As of the end of this gameweek on past rows (includes this match, and in a double gameweek both matches); latest value on future rows. Null before the team's first finished match."
