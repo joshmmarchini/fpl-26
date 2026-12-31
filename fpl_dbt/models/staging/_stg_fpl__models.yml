@@ -158,3 +158,49 @@ models:
     columns:
       - name: player_id
         data_tests: [not_null]
+
+  # -------------------------------------------------------------------------------------
+  # My team, from the public FPL API (source fpl_api)
+  # -------------------------------------------------------------------------------------
+  - name: stg_fpl_api__entry_picks
+    description: >
+      One row per squad slot per gameweek for an FPL entry. pick_position 1-11 is the final
+      XI after automatic subs; multiplier is 0 for the bench (1 under bench boost), 2 for
+      captain, 3 for triple captain.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, entry_id, gameweek, pick_position]
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, entry_id, gameweek, player_id]
+    columns:
+      - name: player_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_fpl__players_current_state')
+                field: player_id
+      - name: multiplier
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3]
+                quote: false
+
+  - name: stg_fpl_api__entry_gameweeks
+    description: >
+      One row per gameweek for an FPL entry: points (before transfer hits), total points,
+      ranks, bank and squad value in £m, transfers made and their cost, chip played.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, entry_id, gameweek]
+
+  - name: stg_fpl_api__entry_auto_subs
+    description: One row per automatic substitution for an FPL entry.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, entry_id, gameweek, player_id_in]

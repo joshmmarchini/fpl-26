@@ -265,3 +265,59 @@ sources:
             data_tests: [unique, not_null]
           - name: code
             data_tests: [unique, not_null]
+
+  - name: fpl_api
+    description: >
+      My FPL team, loaded from the public FPL API (no login) by scripts/01_load_my_team.py.
+      All source columns are VARCHAR; metadata columns: _season, _entry_id (FPL team ID),
+      _gameweek, _source_url, _loaded_at. The loader deletes and reloads the requested
+      gameweeks for one entry per run. API element ids are the same as player_id in fpl_raw.
+    schema: raw
+    tables:
+      - name: fpl_api_entry_picks
+        description: >
+          One row per squad slot (15) per gameweek, from /entry/<id>/event/<gw>/picks/.
+          Positions and multipliers already reflect automatic subs: a subbed-in bench player
+          appears in positions 1-11 with multiplier 1, the subbed-out starter on the bench
+          with multiplier 0. Captain multiplier is 2 (3 with the 3xc chip); bench boost
+          gives all 15 multiplier 1.
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [_season, _entry_id, _gameweek, position]
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [_season, _entry_id, _gameweek, element]
+        columns:
+          - name: element
+            data_tests: [not_null]
+          - name: multiplier
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['0', '1', '2', '3']
+
+      - name: fpl_api_entry_gameweeks
+        description: >
+          One row per gameweek: the picks endpoint's entry_history (points before transfer
+          hits, total_points, ranks, bank/value in tenths of £m, transfers, points_on_bench)
+          plus active_chip.
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [_season, _entry_id, _gameweek]
+        columns:
+          - name: active_chip
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['wildcard', 'freehit', 'bboost', '3xc']
+                  config:
+                    severity: warn
+
+      - name: fpl_api_entry_auto_subs
+        description: One row per automatic substitution (element_in replaced element_out).
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [_season, _entry_id, _gameweek, element_in]

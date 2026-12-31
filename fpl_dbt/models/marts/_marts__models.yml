@@ -20,6 +20,62 @@ models:
           arguments:
             combination_of_columns: [season, team_code]
 
+  - name: fct_my_team_pick
+    description: >
+      My FPL squad: one row per player per gameweek for an FPL entry (15 per gameweek),
+      loaded from the public FPL API by scripts/01_load_my_team.py. is_starter is the final XI
+      after automatic subs; was_selected_starter is the XI picked at the deadline.
+      points_scored = player_gameweek_points * multiplier (captaincy, bench boost and auto subs
+      included); null while Core-Insights has not loaded that gameweek yet.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, entry_id, gameweek, player_id]
+    columns:
+      - name: season
+        description: Season, e.g. 2026-2027.
+      - name: entry_id
+        description: FPL team ID.
+        data_tests: [not_null]
+      - name: gameweek
+        description: Gameweek the squad was picked for.
+        data_tests: [not_null]
+      - name: player_id
+        description: FPL player id (API element id), joins to dim_player.
+        data_tests: [not_null]
+      - name: web_name
+        description: Player display name from dim_player.
+      - name: position
+        description: Player position from dim_player.
+      - name: team_short_name
+        description: Player's current club, short name.
+      - name: pick_position
+        description: Squad slot 1-15 after automatic subs; 1-11 is the XI, 12-15 the bench in order.
+      - name: is_starter
+        description: True if the player was in the final XI (pick_position 1-11).
+      - name: is_bench
+        description: True if the player finished on the bench (pick_position 12-15).
+      - name: was_auto_subbed_in
+        description: True if the player came off the bench as an automatic sub.
+      - name: was_auto_subbed_out
+        description: True if the player was in the selected XI but replaced by an automatic sub.
+      - name: was_selected_starter
+        description: True if the player was in the XI picked at the deadline, before auto subs.
+      - name: is_captain
+        description: True for the captain.
+      - name: is_vice_captain
+        description: True for the vice-captain.
+      - name: multiplier
+        description: Points multiplier, 0 bench, 1 starter (or bench boost), 2 captain, 3 triple captain.
+      - name: active_chip
+        description: Chip played that gameweek (wildcard, freehit, bboost, 3xc), null if none.
+      - name: player_gameweek_points
+        description: The player's FPL points that gameweek, before the multiplier.
+      - name: points_scored
+        description: Points the player contributed to my score (player_gameweek_points * multiplier).
+      - name: price_that_gameweek
+        description: Player's price in £m that gameweek.
+
   - name: fct_player_match
     description: One row per player per PL match (incl. unused subs). Stats only, no FPL points.
     data_tests:

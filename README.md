@@ -45,7 +45,8 @@ pip-sync requirements.txt
 ## Defining the analytics Problem
 
 ### Problem Statement
-I want to be able to get an idea of players, by position, I should consider adding or dropping based on their historical performance and upcoming fixtures over the next x game weeks. I also want to identify players with good value - cheap but performing well.
+- Identify best option for FPL captain each week
+- Identify best option for FPL transfers
 
 # Getting up to date data
 1. Pull the latest source data: `git -C FPL-Core-Insights pull`
@@ -54,7 +55,23 @@ I want to be able to get an idea of players, by position, I should consider addi
      schema `raw` (`raw.gw_<file>` for per-gameweek files, `raw.season_<file>` for season files).
    - All columns are VARCHAR; adds `_season`, `_gameweek`, `_source_file`, `_loaded_at`.
    - Safe to re-run: replaces that season's rows. Close other DuckDB connections first (single writer).
-3. Build models: `cd fpl_dbt && dbt build` (sources are declared in `models/staging/_sources.yml`)
+3. Load my FPL team: `python scripts/01_load_my_team.py` (optionally `--entry <team id>`, `--gameweeks 16` or `1-16`)
+   - Calls the public FPL API (no login) for every gameweek played so far, defaulting to team 3420930.
+   - Loads `raw.fpl_api_entry_picks`, `raw.fpl_api_entry_gameweeks` and `raw.fpl_api_entry_auto_subs`.
+   - Safe to re-run: replaces the requested gameweeks for that team.
+   - **Squad snapshot:** each gameweek's squad is the team locked in at that gameweek's deadline,
+     with FPL's automatic subs applied after the matches. Changes made for the *next* gameweek
+     (transfers, captain, lineup) are not visible until its deadline passes. Last load: 2026-12-22,
+     latest gameweek GW16 (deadline 2026-12-19 11:00 UTC); GW17 changes appear after its
+     2026-12-26 11:00 UTC deadline.
+   - **What it can and can't tell you:**
+     - Reliable: chips played (`active_chip`) and money in the bank / squad value (`bank`,
+       `squad_value` in `stg_fpl_api__entry_gameweeks`), as of the latest deadline.
+     - Not available: free transfers remaining. The public API doesn't report them, and working
+       them out from transfer history has proven inaccurate (it estimated 3 when the app showed 1).
+       Check the Transfers page in the FPL app.
+4. Build models: `cd fpl_dbt && dbt build` (sources are declared in `models/staging/_sources.yml`)
+   - `fct_my_team_pick`: my squad per gameweek, with captaincy, chips, auto subs and points scored.
 - Virtual environment
     - create it (once per project, inside your project folder)
     - Run: python -m venv .venv
@@ -71,30 +88,7 @@ pip show pandas              # version and details
 pip install --upgrade pandas # update to the latest
 pip uninstall pandas         # remove it
 
-## Data Dictionary - fwd
-Built by `scripts/02_fwd.py` (Premier League forwards only).
 
-| Column | Type | Notes |
-| --- | --- |
-| gameweek | int64 |
-| player_id | int64 |
-| match_id | object | First team is always home
-| minutes_played | float64 |
-| goals | float64 |
-| assists | float64 |
-| total_shots | float64 |
-| xg | float64 |
-| xa | float64 |
-| shots_on_target | float64 |
-| successful_dribbles | float64 | empty
-| big_chances_missed | float64 | empty
-| touches_opposition_box | float64 |
-| touches | float64 |
-| accurate_passes | float64 |
-| accurate_passes_percent | float64 |
-| chances_created | float64 |
-| final_third_passes | float64 |
-| dribbled_past | float64 |
 
 ## Backlog
 - Semantic layer
